@@ -51,11 +51,22 @@ end
 
 local function set_volume(level) return request("/api/ha/action", { action = "volume", level = level }) end
 
+-- Плагин WiiM обновился посреди песни, и Джарвис считает, что музыки нет: «стоп» и «пауза» её не касаются.
+-- Называем ему WiiM через мост. Команду WiiM при этом не получает: музыка и так играет или уже стоит.
+local REMIND = 10000
+local remind = 0
+local function reminder()
+  local r = jarvis.plugins.call("wiim", "wiim_sound_level", { action = "unseen" }, { timeout_ms = 3000 })
+  local op = r.ok and ({ playing = "resume", paused = "pause" })[r.result]
+  if op then request("/api/ha/action", { action = "music", op = op, source = "wiim" }, 5000) end
+end
+
 local function tick()
   local at = jarvis.now()
   if at < quiet then return end
   local now, playing = volume()
   if not now then quiet = at + 4 * IDLE return end
+  if not playing and at > remind and at > busy then remind = at + REMIND; reminder() end
   if not playing and not settle and at > busy then quiet = at + IDLE end
   if settle and at > settle.till then settle = nil end
   if not base or (math.abs(now - base) >= JUMP and not named_level) then base = now end
@@ -204,7 +215,7 @@ end
 
 local function start()
   if timer then jarvis.timers.cancel(timer) end
-  timer, base, settle, named_level, own_voice, busy, quiet, own_set, moved = nil, nil, nil, nil, 0, 0, 0, nil, nil
+  timer, base, settle, named_level, own_voice, busy, quiet, own_set, moved, remind = nil, nil, nil, nil, 0, 0, 0, nil, nil, 0
   if tostring(jarvis.settings.token or "") ~= "" then
     timer = jarvis.timers.every(EVERY, tick)
     jarvis.timers.after(3000, prepare)

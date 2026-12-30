@@ -4,7 +4,7 @@
 
 # Громче и тише для WiiM
 
-**Плагин для [YaJarvis](https://github.com/newfpv/YaJarvis)** · Lua · v0.1.7
+**Плагин для [YaJarvis](https://github.com/newfpv/YaJarvis)** · Lua · v0.1.8
 
 Пока на WiiM играет музыка, «громче» и «тише» меняют её громкость, а не громкость колонки.
 
